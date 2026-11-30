@@ -1,22 +1,22 @@
 {
   "username": "satyasanatan989",
-  "generated_at": "2026-11-29T15:30:01Z",
+  "generated_at": "2026-11-30T19:07:05Z",
   "range": {
     "start": "2025-11-30",
+    "end": "2026-11-30"
+  },
+  "total_contributions": 262,
+  "active_days": 150,
+  "avg_per_active_day": 1.7,
+  "current_streak": {
+    "length": 135,
+    "start": "2026-07-18",
     "end": "2026-11-29"
   },
-  "total_contributions": 261,
-  "active_days": 149,
-  "avg_per_active_day": 1.8,
-  "current_streak": {
-    "length": 134,
-    "start": "2026-07-18",
-    "end": "2026-11-28"
-  },
   "longest_streak": {
-    "length": 134,
+    "length": 135,
     "start": "2026-07-18",
-    "end": "2026-11-28"
+    "end": "2026-11-29"
   },
   "best_day": {
     "date": "2026-11-17",
@@ -73,7 +73,7 @@
     },
     {
       "month": "2026-11",
-      "total": 59
+      "total": 60
     }
   ],
   "days": [
@@ -1535,6 +1535,10 @@
     },
     {
       "date": "2026-11-29",
+      "count": 1
+    },
+    {
+      "date": "2026-11-30",
       "count": 0
     }
   ]
