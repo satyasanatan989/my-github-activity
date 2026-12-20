@@ -1,0 +1,5 @@
+# Optional, for prep_photo.py and make_ascii_svg.py only.
+Pillow
+numpy
+opencv-python-headless
+rembg[cpu]

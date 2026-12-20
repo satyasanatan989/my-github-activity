@@ -19,12 +19,12 @@ PAD = 20
 TITLEBAR_H = 30
 KEY_X = PAD
 VAL_X = PAD + 92
-LINE_H = 20.5
+LINE_H = 25
 
 BG = "#0d1117"
 BG2 = "#111722"
 FRAME = "#30363d"
-MUTED = "#7d8590"
+MUTED = "#a7b8cc"
 INK = "#c9d1d9"
 KEY = "#ffa657"      # orange keys (matches Andrew)
 SECTION = "#58a6ff"  # blue section headers
@@ -32,7 +32,7 @@ GREEN = "#3fb950"
 ACCENT = "#22d3ee"
 
 # content model: tuples describing each row
-# ("host",)                    -> "avi@github" + rule
+# ("host",)                    -> "user@github" + rule
 # ("kv", key, value)           -> orange key + light value
 # ("sec", title)               -> blue "— title —" rule
 # ("bul", text)                -> green dot + light text
@@ -40,16 +40,16 @@ ACCENT = "#22d3ee"
 ROWS = [
     ("host",),
     ("kv", "Now", "Founder @ VisualizeMyData"),
-    ("kv", "Role", "Food Technologist x Developer"),
-    ("kv", "Edu", "B.Tech Food Tech & Developer"),
+    ("kv", "Role", "Food Technologist & Developer"),
+    ("kv", "Edu", "B.Tech in Food Science & Technology"),
     ("gap",),
     ("sec", "Stack"),
     ("kv", "Data Vis", "Python, D3.js, React, SQL"),
     ("kv", "Food QA", "ISO 22000, HACCP standards"),
     ("gap",),
     ("sec", "Highlights"),
-    ("bul", "Founder @ VisualizeMyData"),
-    ("bul", "Expert in ISO 22000 & HACCP safety"),
+    ("bul", "VisualizeMyData · Interactive charts"),
+    ("bul", "HinglishVoice · Local voice synthesis"),
 ]
 
 
@@ -61,16 +61,16 @@ def rise(inner, i):
     """fade + slight upward slide, staggered by row index; freezes visible."""
     if STATIC:
         return f"<g>{inner}</g>"
-    delay = 0.15 + i * 0.06
-    return (f'<g opacity="0" transform="translate(0,5)">{inner}'
-            f'<animate attributeName="opacity" from="0" to="1" begin="{delay:.2f}s" dur="0.4s" fill="freeze"/>'
-            f'<animateTransform attributeName="transform" type="translate" from="0 5" to="0 0" '
-            f'begin="{delay:.2f}s" dur="0.4s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1"/></g>')
+    return f'<g class="row" style="animation-delay:{i * 60}ms">{inner}</g>'
 
 
 parts = [
     f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
     f'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">',
+    '<title>Prabhash Kumar · Food technology and software</title>',
+    '<style>@media (prefers-reduced-motion: no-preference){'
+    '@keyframes rise{from{opacity:0;transform:translateY(4px)}}'
+    '.row{animation:rise .35s ease-out backwards}}</style>',
     '<defs>'
     f'<linearGradient id="ibg" x1="0" y1="0" x2="0" y2="1">'
     f'<stop offset="0" stop-color="{BG2}"/><stop offset="1" stop-color="{BG}"/></linearGradient></defs>',
@@ -100,18 +100,18 @@ for i, row in enumerate(ROWS):
                  f'stroke="{FRAME}" stroke-opacity="0.8"/>')
     elif kind == "sec":
         title = esc(row[1])
-        inner = (f'<text x="{KEY_X}" y="{y:.1f}" fill="{SECTION}" font-size="12.5" font-weight="700">'
+        inner = (f'<text x="{KEY_X}" y="{y:.1f}" fill="{SECTION}" font-size="14" font-weight="700">'
                  f'&#8212; {title}</text>'
-                 f'<line x1="{KEY_X + 12 + len(row[1])*8}" y1="{y-4:.1f}" x2="{W-PAD}" y2="{y-4:.1f}" '
+                 f'<line x1="{KEY_X + 28 + len(row[1])*9}" y1="{y-4:.1f}" x2="{W-PAD}" y2="{y-4:.1f}" '
                  f'stroke="{FRAME}" stroke-opacity="0.8"/>')
     elif kind == "kv":
         key, val = esc(row[1]), esc(row[2])
-        inner = (f'<text x="{KEY_X}" y="{y:.1f}" fill="{KEY}" font-size="12.5" font-weight="700">{key}</text>'
-                 f'<text x="{VAL_X}" y="{y:.1f}" fill="{INK}" font-size="12.5">{val}</text>')
+        inner = (f'<text x="{KEY_X}" y="{y:.1f}" fill="{KEY}" font-size="14" font-weight="700">{key}</text>'
+                 f'<text x="{VAL_X}" y="{y:.1f}" fill="{INK}" font-size="14">{val}</text>')
     elif kind == "bul":
         txt = esc(row[1])
         inner = (f'<circle cx="{KEY_X+3}" cy="{y-4:.1f}" r="2.5" fill="{GREEN}"/>'
-                 f'<text x="{KEY_X+14}" y="{y:.1f}" fill="{INK}" font-size="12.5">{txt}</text>')
+                 f'<text x="{KEY_X+14}" y="{y:.1f}" fill="{INK}" font-size="14">{txt}</text>')
     else:
         continue
     parts.append(rise(inner, i))
@@ -119,6 +119,6 @@ for i, row in enumerate(ROWS):
 
 parts.append("</svg>")
 svg = "".join(parts)
-with open(OUT, "w") as f:
+with open(OUT, "w", encoding="utf-8") as f:
     f.write(svg)
 print("wrote", OUT, len(svg), "bytes;", W, "x", H, "content_bottom", round(y))

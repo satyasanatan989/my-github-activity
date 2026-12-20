@@ -7,10 +7,8 @@ Monochrome is deliberate -- per-character rainbow color is what makes ASCII
 portraits look noisy. One fill color + a good density ramp + high contrast (so a
 busy background washes out to blank) reads as neat and legible.
 
-GitHub renders SVGs embedded via <img> and runs their SMIL animations there (JS
-does not run). Each row is revealed with a left-to-right clip wipe plus a small
-block cursor riding the wipe edge, staggered top -> bottom, so the whole
-portrait prints once and freezes.
+Each row has a short optional CSS wipe. Without motion support the full
+portrait remains visible.
 """
 from PIL import Image, ImageEnhance, ImageOps, ImageFilter
 import html
@@ -50,11 +48,11 @@ BG2 = "#111722"
 FRAME = "#30363d"
 TITLE_TEXT = "#7d8590"
 INK = "#c9d1d9"      # the single ascii color (matches Andrew6rant)
-CURSOR = "#c9d1d9"
 
-# ---- reveal timing (one-shot; a cursor rasters top -> bottom) -------------
-ROW_DUR = 0.11
-STAGGER = 0.11       # == ROW_DUR -> a single cursor sweeping down
+
+# ---- reveal timing (one-shot; rows appear top to bottom) -------------
+ROW_DUR = 0.08
+STAGGER = 0.045
 
 # ---- 1. sample the image into a COLS x ROWS grayscale grid ----------------
 im = Image.open(SRC).convert("L")               # grayscale
@@ -90,6 +88,12 @@ parts.append(
     f'viewBox="0 0 {CANVAS_W} {CANVAS_H}" font-family="ui-monospace, SFMono-Regular, '
     f'Menlo, Consolas, monospace">'
 )
+parts.append('<title>Prabhash Kumar · ASCII portrait</title>')
+if not STATIC:
+    parts.append('<style>@media (prefers-reduced-motion: no-preference){'
+                 '@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}'
+                 f'.row{{animation:type {ROW_DUR}s linear backwards}}'
+                 '}</style>')
 parts.append('<defs>'
              f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
              f'<stop offset="0" stop-color="{BG2}"/><stop offset="1" stop-color="{BG}"/>'
@@ -119,32 +123,16 @@ for ry, line in enumerate(rows_txt):
         parts.append(text)
         continue
 
-    parts.append(
-        f'<clipPath id="r{ry}"><rect x="{PAD}" y="{row_y:.1f}" height="{CELL_H}" width="0">'
-        f'<animate attributeName="width" from="0" to="{ART_W}" begin="{delay:.3f}s" '
-        f'dur="{ROW_DUR:.2f}s" fill="freeze"/></rect></clipPath>'
-    )
-    parts.append(f'<g clip-path="url(#r{ry})">{text}</g>')
-    parts.append(
-        f'<rect y="{row_y+1:.1f}" width="{CELL_W}" height="{CELL_H-2}" fill="{CURSOR}" opacity="0">'
-        f'<animate attributeName="x" from="{PAD}" to="{PAD+ART_W}" begin="{delay:.3f}s" '
-        f'dur="{ROW_DUR:.2f}s" fill="freeze"/>'
-        f'<set attributeName="opacity" to="0.85" begin="{delay:.3f}s"/>'
-        f'<set attributeName="opacity" to="0" begin="{delay+ROW_DUR:.3f}s"/></rect>'
-    )
+    parts.append(f'<g class="row" style="animation-delay:{delay:.3f}s">{text}</g>')
 
-# status bar with a steady blinking cursor
+# status bar
 status_line_y = TITLEBAR_H + ART_H + PAD * 0.35
 status_y = status_line_y + 19
 parts.append(f'<line x1="0" y1="{status_line_y:.1f}" x2="{CANVAS_W}" y2="{status_line_y:.1f}" stroke="{FRAME}"/>')
 parts.append(f'<text x="{PAD}" y="{status_y:.1f}" fill="{TITLE_TEXT}" font-size="13">'
              f'satyasanatan989@github:~$ whoami <tspan fill="{INK}">Prabhash Kumar</tspan></text>')
-parts.append(f'<rect x="{PAD+308}" y="{status_y-12:.1f}" width="8" height="14" fill="{INK}">'
-             f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" '
-             f'dur="1s" repeatCount="indefinite"/></rect>')
-
 parts.append("</svg>")
 svg = "".join(parts)
-with open(OUT, "w") as f:
+with open(OUT, "w", encoding="utf-8") as f:
     f.write(svg)
 print("wrote", OUT, len(svg), "bytes;", CANVAS_W, "x", CANVAS_H)
