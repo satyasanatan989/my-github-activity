@@ -1,23 +1,38 @@
 name: build
-on: [push, pull_request]
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11"]
+        python: ["3.11", "3.14"]
     steps:
-      - uses: actions/checkout@v2
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: pip install flake8
-      - name: Lint
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile the scripts and run offline tests
         run: |
-          flake8 contribute.py
-          flake8 test_contribute.py
-      - name: Test for commits
+          python -m compileall -q scripts
+          python -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Check the snapshot and generated SVG files
         run: |
-          python -m unittest test_contribute
+          python scripts/render_heatmap_svg.py
+          python scripts/make_info_card.py
+          python - <<'PY'
+          from xml.etree import ElementTree
+          for path in ("contrib-heatmap.svg", "avi-ascii.svg", "info-card.svg"):
+              if ElementTree.parse(path).getroot().tag != "{http://www.w3.org/2000/svg}svg":
+                  raise ValueError(path)
+          PY

@@ -1,39 +1,46 @@
 name: Update profile art
-
-# Refreshes the contribution graph SVG daily from real data.
-# Runs daily, plus whenever you push to main, plus on-demand.
-
 "on":
   schedule:
-    - cron: "17 6 * * *"   # ~06:17 UTC every day
-  workflow_dispatch: {}
+    - cron: "17 6 * * *"
+  workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "scripts/fetch_contributions.py"
+      - "scripts/render_heatmap_svg.py"
+      - "scripts/make_info_card.py"
 
 permissions:
   contents: write
+concurrency:
+  group: update-profile-art
+  cancel-in-progress: false
 
 jobs:
   heatmap:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-
-      - name: Install dependencies
-        run: pip install -r scripts/requirements.txt
-
-      - name: Scrape real contribution data (no auth needed)
-        run: python scripts/fetch_contributions.py
-
-      - name: Render animated contribution graph SVG
-        run: python scripts/render_heatmap_svg.py
-
-      - name: Commit updated art
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "chore: refresh contribution graph [skip ci]"
-          file_pattern: "data/contributions.json contrib-heatmap.svg"
+      - name: Fetch public counts and verify the new artwork
+        env:
+          GH_PROFILE_USER: ${{ github.repository_owner }}
+        run: |
+          python scripts/fetch_contributions.py
+          python scripts/render_heatmap_svg.py
+          python scripts/make_info_card.py
+          python -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Publish only the validated files
+        run: |
+          git add -- data/contributions.json contrib-heatmap.svg info-card.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh the contribution calendar'
+          git push origin HEAD:main
